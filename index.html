@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17231f"><meta name="description" content="Preparación de imágenes para grabado y corte láser.">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css"><title>PEPITAS LASER STUDIO</title>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><div class="brandmark">P</div><div><strong>PEPITAS <span>LASER STUDIO</span></strong><small>Preparación inteligente para grabado láser</small></div></div>
+  <div class="top-actions"><span class="local-pill">● Procesamiento local</span><button id="installBtn" class="ghost" hidden>Instalar aplicación</button></div>
+</header>
+<main>
+<section class="intro"><div><p class="eyebrow">ESTUDIO DE IMAGEN · VERSIÓN 1.0</p><h1>De fotografía a <em>grabado.</em></h1><p class="sub">Prepara imágenes para tu láser de diodo con controles precisos, tramados y exportación lista para tu flujo de trabajo.</p></div><div class="intro-tag">V1 <span>·</span> BETA</div></section>
+<section class="workspace">
+<aside class="panel controls">
+ <div class="panel-head"><div><span class="step">01</span><h2>Preparar imagen</h2></div><button id="resetBtn" class="text-btn">Restablecer</button></div>
+ <label class="upload" id="dropZone"><input type="file" id="fileInput" accept="image/*"><span class="upload-icon">＋</span><strong>Sube o arrastra una imagen</strong><small>JPG, PNG o WebP · Se procesa en este dispositivo</small></label>
+ <div class="control-group"><label for="preset">Material de destino</label><select id="preset"><option value="wood">Madera clara / contrachapado</option><option value="mdf">MDF</option><option value="slate">Pizarra</option><option value="leather">Cuero</option><option value="anodized">Aluminio anodizado</option><option value="custom">Personalizado</option></select><p class="hint" id="presetHint">Punto de partida: contraste marcado y tramado fino. Haz una prueba en retal.</p></div>
+ <div class="control-group"><label for="method">Método de conversión</label><select id="method"><option value="fs">Floyd–Steinberg</option><option value="atkinson">Atkinson</option><option value="jarvis">Jarvis–Judice–Ninke</option><option value="stucki">Stucki</option><option value="bayer">Bayer 8×8</option><option value="threshold">Umbral (blanco y negro)</option><option value="gray">Escala de grises</option></select></div>
+ <div class="control-group"><div class="range-title"><label for="brightness">Brillo</label><output id="brightnessOut">0</output></div><input id="brightness" type="range" min="-100" max="100" value="0"></div>
+ <div class="control-group"><div class="range-title"><label for="contrast">Contraste</label><output id="contrastOut">0</output></div><input id="contrast" type="range" min="-100" max="100" value="0"></div>
+ <div class="control-group"><div class="range-title"><label for="gamma">Gamma</label><output id="gammaOut">1.00</output></div><input id="gamma" type="range" min="0.40" max="2.20" step="0.05" value="1"></div>
+ <div class="control-group"><div class="range-title"><label for="threshold">Umbral</label><output id="thresholdOut">128</output></div><input id="threshold" type="range" min="0" max="255" value="128"></div>
+ <div class="control-group"><div class="range-title"><label for="strength">Intensidad del tramado</label><output id="strengthOut">100%</output></div><input id="strength" type="range" min="20" max="160" value="100"></div>
+ <div class="control-group"><label>Invertir imagen</label><label class="switch"><input id="invert" type="checkbox"><span></span><small>Negativo</small></label></div>
+</aside>
+<section class="panel preview-panel">
+ <div class="panel-head"><div><span class="step">02</span><h2>Vista previa</h2></div><div class="view-toggle"><button class="active" data-view="result">Resultado</button><button data-view="original">Original</button><button data-view="split">Comparar</button></div></div>
+ <div class="canvas-stage" id="canvasStage"><div class="empty-state" id="emptyState"><div class="empty-art">▧</div><strong>Tu imagen aparecerá aquí</strong><span>Sube una fotografía para empezar a trabajar.</span></div><canvas id="resultCanvas" hidden></canvas><canvas id="originalCanvas" hidden></canvas><div class="split-view" id="splitView" hidden><div><small>ORIGINAL</small><canvas id="splitOriginal"></canvas></div><div><small>RESULTADO</small><canvas id="splitResult"></canvas></div></div></div>
+ <div class="preview-footer"><span id="imageInfo">Sin imagen cargada</span><span id="pixelInfo">—</span></div>
+ <div class="export-row"><button id="downloadPng" class="primary" disabled>↓ Exportar PNG</button><button id="downloadSvg" class="secondary" disabled>↓ SVG contenedor</button></div>
+ <p class="note"><strong>Nota:</strong> el SVG de esta versión contiene la imagen procesada incrustada; no es todavía un trazado vectorial de contornos. Para grabado raster, utiliza PNG.</p>
+</section>
+</section>
+<section class="panel dimensions">
+ <div class="panel-head"><div><span class="step">03</span><h2>Tamaño y resolución</h2></div><span class="subtle">Medidas de salida</span></div>
+ <div class="dimension-grid">
+  <div class="control-group"><label for="widthMm">Ancho (mm)</label><input id="widthMm" type="number" min="1" max="2000" value="100"></div>
+  <div class="control-group"><label for="heightMm">Alto (mm)</label><input id="heightMm" type="number" min="1" max="2000" value="100"></div>
+  <div class="control-group"><label for="dpi">Resolución (DPI)</label><select id="dpi"><option>254</option><option selected>300</option><option>318</option><option>400</option><option>500</option></select></div>
+  <div class="control-group"><label for="lockRatio">Proporción</label><label class="switch"><input id="lockRatio" type="checkbox" checked><span></span><small>Mantener proporción</small></label></div>
+ </div>
+ <div class="dimensions-foot"><span id="outputSize">Salida: 1181 × 1181 px</span><span>El tamaño físico se define al importar en tu software láser.</span></div>
+</section>
+<section class="info-grid"><article><span>01 / IMPORTAR</span><h3>Tu imagen, tu dispositivo</h3><p>Las fotografías no se envían a ningún servidor. Todo el procesamiento se realiza localmente en el navegador.</p></article><article><span>02 / AJUSTAR</span><h3>Controla el resultado</h3><p>Prueba varios algoritmos y modifica brillo, contraste, gamma y umbral antes de exportar.</p></article><article><span>03 / GRABAR</span><h3>Haz siempre una prueba</h3><p>La potencia, velocidad, enfoque y material cambian el resultado. Los perfiles son puntos de partida, no parámetros de máquina.</p></article></section>
+</main>
+<footer><span>PEPITAS LASER STUDIO · 1.0 BETA</span><span>Herramienta independiente · Hecha para crear</span></footer>
+<script src="app.js"></script>
+</body></html>
