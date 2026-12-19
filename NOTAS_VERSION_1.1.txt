@@ -1,0 +1,16 @@
+PEPITAS LASER STUDIO — versión 1.1
+Novedades:
+- Controles nuevos: exposición, iluminaciones, sombras y nitidez.
+- Ajustes tonales aplicados antes del algoritmo de tramado.
+- Nitidez mediante máscara de enfoque suave.
+- Los perfiles de material restablecen los controles avanzados a valores neutros.
+- Caché PWA renovada para forzar la actualización a v1.1.
+
+Para actualizar:
+1. Sustituir en GitHub index.html, app.js y sw.js por los de este paquete.
+2. Hacer Commit changes en la rama main.
+3. Esperar el despliegue Success en Cloudflare Pages.
+4. Recargar la aplicación. Si una PWA conserva la versión anterior, cerrar y abrir de nuevo o recargar sin caché.
+
+Nota:
+Los controles de imagen mejoran la preparación visual, pero no determinan potencia ni velocidad de la máquina. Realizar siempre pruebas sobre retales.

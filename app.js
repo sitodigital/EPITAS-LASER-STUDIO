@@ -1,28 +1,68 @@
 const $=id=>document.getElementById(id);
 const fileInput=$('fileInput'), result=$('resultCanvas'), original=$('originalCanvas'), ctx=result.getContext('2d',{willReadFrequently:true});
 let sourceImage=null, sourceName='imagen', ratio=1, deferredPrompt=null, currentView='result';
-const settings=['brightness','contrast','gamma','threshold','strength'];
+const settings=['brightness','contrast','exposure','highlights','shadows','sharpness','gamma','threshold','strength'];
 const presets={wood:{method:'fs',contrast:22,brightness:4,gamma:.9,threshold:128,hint:'Madera clara: prueba Floyd–Steinberg y contraste alto. Ajusta según veta y tono.'},mdf:{method:'atkinson',contrast:30,brightness:8,gamma:.85,threshold:135,hint:'MDF: suele agradecer contraste alto. Comprueba el tono real de tu tablero.'},slate:{method:'jarvis',contrast:18,brightness:0,gamma:1.05,threshold:128,hint:'Pizarra: prueba tramado Jarvis y realiza una muestra para controlar el acabado.'},leather:{method:'fs',contrast:15,brightness:5,gamma:1,threshold:128,hint:'Cuero: empieza con tramado suave y poca densidad; prueba en una zona sobrante.'},anodized:{method:'threshold',contrast:35,brightness:0,gamma:1,threshold:140,hint:'Aluminio anodizado: el resultado depende mucho del recubrimiento y del equipo.'},custom:{hint:'Ajusta manualmente todos los parámetros.'}};
 function setVal(id,v){$(id).value=v;updateOutput(id)}
 function updateOutput(id){const v=$(id).value;const suffix={strength:'%',gamma:''};$(id+'Out').textContent=id==='gamma'?Number(v).toFixed(2):v+(suffix[id]||'')}
-function applyPreset(){const p=presets[$('preset').value];if(!p)return;if(p.method)setVal('method',p.method);['contrast','brightness','gamma','threshold'].forEach(k=>{if(p[k]!==undefined)setVal(k,p[k])});$('presetHint').textContent=p.hint;render()}
+function applyPreset(){const p=presets[$('preset').value];if(!p)return;if(p.method)setVal('method',p.method);['contrast','brightness','gamma','threshold'].forEach(k=>{if(p[k]!==undefined)setVal(k,p[k])});['exposure','highlights','shadows','sharpness'].forEach(k=>setVal(k,0));$('presetHint').textContent=p.hint;render()}
 $('preset').addEventListener('change',applyPreset);
 settings.forEach(id=>$(id).addEventListener('input',()=>{updateOutput(id);$('preset').value='custom';$('presetHint').textContent=presets.custom.hint;render()}));
 // Los desplegables y casillas se actualizan con el evento change.
 $('method').addEventListener('change',()=>{$('preset').value='custom';$('presetHint').textContent=presets.custom.hint;render()});
 $('invert').addEventListener('change',()=>{ $('preset').value='custom'; $('presetHint').textContent=presets.custom.hint; render() });
-$('resetBtn').onclick=()=>{['brightness','contrast','threshold'].forEach(k=>setVal(k,k==='threshold'?128:0));setVal('gamma',1);setVal('strength',100);$('method').value='fs';$('invert').checked=false;$('preset').value='wood';applyPreset()};
+$('resetBtn').onclick=()=>{['brightness','contrast','exposure','highlights','shadows','sharpness'].forEach(k=>setVal(k,0));setVal('threshold',128);setVal('gamma',1);setVal('strength',100);$('method').value='fs';$('invert').checked=false;$('preset').value='wood';applyPreset()};
 fileInput.addEventListener('change',e=>loadFile(e.target.files[0]));
 function loadFile(file){if(!file)return;if(!file.type.startsWith('image/')){alert('Selecciona un archivo de imagen.');return}const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{sourceImage=img;sourceName=file.name.replace(/\.[^.]+$/,'')||'grabado';ratio=img.width/img.height;$('emptyState').hidden=true;original.hidden=false;result.hidden=false;const max=1800,s=Math.min(1,max/Math.max(img.width,img.height));const w=Math.round(img.width*s),h=Math.round(img.height*s);[original,result].forEach(c=>{c.width=w;c.height=h});original.getContext('2d').drawImage(img,0,0,w,h);$('widthMm').value=100;$('heightMm').value=(100*h/w).toFixed(1);$('imageInfo').textContent=`${file.name} · ${img.width} × ${img.height} px`;$('downloadPng').disabled=false;$('downloadSvg').disabled=false;URL.revokeObjectURL(url);render();updateSize()};img.onerror=()=>alert('No se pudo abrir esta imagen.');img.src=url}
 const drop=$('dropZone');['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.style.background='#edf6ef'}));['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.style.background=''}));drop.addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
-function render(){if(!sourceImage)return;const w=original.width,h=original.height;result.width=w;result.height=h;const src=original.getContext('2d').getImageData(0,0,w,h),d=src.data;let gray=new Float32Array(w*h);const bright=Number($('brightness').value),contrast=Number($('contrast').value),gamma=Number($('gamma').value),inv=$('invert').checked;const cf=(259*(contrast+255))/(255*(259-contrast));for(let i=0,p=0;i<d.length;i+=4,p++){let y=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];y=cf*(y-128)+128+bright;y=255*Math.pow(Math.max(0,Math.min(255,y))/255,1/gamma);gray[p]=inv?255-y:y}
-const method=$('method').value,thr=Number($('threshold').value),strength=Number($('strength').value)/100;
+function adjustTone(gray,w,h){
+ const exposure=Number($('exposure').value)/50;
+ const highlights=Number($('highlights').value)/100;
+ const shadows=Number($('shadows').value)/100;
+ const gain=Math.pow(2,exposure);
+ for(let i=0;i<gray.length;i++){
+   let v=Math.max(0,Math.min(255,gray[i]*gain));
+   const n=v/255;
+   v += shadows*85*Math.pow(1-n,2);
+   v += highlights*85*Math.pow(n,2);
+   gray[i]=Math.max(0,Math.min(255,v));
+ }
+ const amount=Number($('sharpness').value)/100;
+ if(amount>0 && w>2 && h>2){
+   const src=gray.slice();
+   for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+     const p=y*w+x;
+     const blur=(src[p-w-1]+2*src[p-w]+src[p-w+1]+2*src[p-1]+4*src[p]+2*src[p+1]+src[p+w-1]+2*src[p+w]+src[p+w+1])/16;
+     gray[p]=Math.max(0,Math.min(255,src[p]+(src[p]-blur)*amount*1.8));
+   }
+ }
+}
+function applyDither(gray,w,h,method){
+const thr=Number($('threshold').value),strength=Number($('strength').value)/100;
 if(method==='gray'){for(let p=0;p<gray.length;p++)gray[p]=Math.max(0,Math.min(255,gray[p]));}
 else if(method==='threshold'){for(let p=0;p<gray.length;p++)gray[p]=gray[p]<thr?0:255;}
 else if(method==='bayer'){const b=[[0,48,12,60,3,51,15,63],[32,16,44,28,35,19,47,31],[8,56,4,52,11,59,7,55],[40,24,36,20,43,27,39,23],[2,50,14,62,1,49,13,61],[34,18,46,30,33,17,45,29],[10,58,6,54,9,57,5,53],[42,26,38,22,41,25,37,21]];for(let y=0;y<h;y++)for(let x=0;x<w;x++){let p=y*w+x;gray[p]=(gray[p]<(b[y%8][x%8]+.5)*4*strength+thr-128)?0:255}}
 else{let matrix,div;if(method==='atkinson'){matrix=[[1,0,1/8],[2,0,1/8],[-1,1,1/8],[0,1,1/8],[1,1,1/8],[0,2,1/8]];div=1}else if(method==='jarvis'){matrix=[[1,0,7/48],[2,0,5/48],[-2,1,3/48],[-1,1,5/48],[0,1,7/48],[1,1,5/48],[2,1,3/48],[-2,2,1/48],[-1,2,3/48],[0,2,5/48],[1,2,3/48],[2,2,1/48]];div=1}else if(method==='stucki'){matrix=[[1,0,8/42],[2,0,4/42],[-2,1,2/42],[-1,1,4/42],[0,1,8/42],[1,1,4/42],[2,1,2/42],[-2,2,1/42],[-1,2,2/42],[0,2,4/42],[1,2,2/42],[2,2,1/42]];div=1}else{matrix=[[1,0,7/16],[-1,1,3/16],[0,1,5/16],[1,1,1/16]];div=1}
 for(let y=0;y<h;y++)for(let x=0;x<w;x++){const p=y*w+x,old=gray[p],neu=old<thr?0:255,err=(old-neu)*strength;gray[p]=neu;for(const [dx,dy,f] of matrix){const nx=x+dx,ny=y+dy;if(nx>=0&&nx<w&&ny>=0&&ny<h)gray[ny*w+nx]+=err*f/div}}}
-const out=ctx.createImageData(w,h);for(let p=0,i=0;p<gray.length;p++,i+=4){const v=Math.max(0,Math.min(255,gray[p]));out.data[i]=out.data[i+1]=out.data[i+2]=v;out.data[i+3]=255}ctx.putImageData(out,0,0);$('pixelInfo').textContent=`${w} × ${h} px`;drawView();updateSize()}
+
+return gray;
+}
+function render(){if(!sourceImage)return;const w=original.width,h=original.height;result.width=w;result.height=h;const src=original.getContext('2d').getImageData(0,0,w,h),d=src.data;let gray=new Float32Array(w*h);const bright=Number($('brightness').value),contrast=Number($('contrast').value),gamma=Number($('gamma').value),inv=$('invert').checked;const cf=(259*(contrast+255))/(255*(259-contrast));for(let i=0,p=0;i<d.length;i+=4,p++){let y=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];y=cf*(y-128)+128+bright;gray[p]=Math.max(0,Math.min(255,y))}
+adjustTone(gray,w,h);
+for(let p=0;p<gray.length;p++){let y=255*Math.pow(Math.max(0,Math.min(255,gray[p]))/255,1/gamma);gray[p]=inv?255-y:y}
+const method=$('method').value;gray=applyDither(gray,w,h,method);
+const out=ctx.createImageData(w,h);for(let p=0,i=0;p<gray.length;p++,i+=4){const v=Math.max(0,Math.min(255,gray[p]));out.data[i]=out.data[i+1]=out.data[i+2]=v;out.data[i+3]=255}ctx.putImageData(out,0,0);updateComparison(gray,w,h);$('pixelInfo').textContent=`${w} × ${h} px`;drawView();updateSize()}
+function updateComparison(baseGray,w,h){
+ if(!sourceImage)return;
+ const items=[['compareFs','fs'],['compareAtkinson','atkinson'],['compareJarvis','jarvis'],['compareStucki','stucki']];
+ for(const [id,method] of items){
+   const c=$(id);c.width=w;c.height=h;
+   const data=applyDither(baseGray.slice(),w,h,method);
+   const image=c.getContext('2d').createImageData(w,h);
+   for(let p=0,i=0;p<data.length;p++,i+=4){const v=Math.max(0,Math.min(255,data[p]));image.data[i]=image.data[i+1]=image.data[i+2]=v;image.data[i+3]=255}
+   c.getContext('2d').putImageData(image,0,0);
+ }
+}
 function drawView(){const mode=currentView;result.hidden=mode==='original'||mode==='split';original.hidden=mode==='result'||mode==='split';$('splitView').hidden=mode!=='split';if(mode==='split'&&sourceImage){copyCanvas(original,$('splitOriginal'));copyCanvas(result,$('splitResult'))}}
 function copyCanvas(a,b){b.width=a.width;b.height=a.height;b.getContext('2d').drawImage(a,0,0)}
 document.querySelectorAll('.view-toggle button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.view-toggle button').forEach(x=>x.classList.toggle('active',x===b));currentView=b.dataset.view;drawView()});

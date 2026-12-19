@@ -21,6 +21,10 @@
  <div class="control-group"><label for="method">Método de conversión</label><select id="method"><option value="fs">Floyd–Steinberg</option><option value="atkinson">Atkinson</option><option value="jarvis">Jarvis–Judice–Ninke</option><option value="stucki">Stucki</option><option value="bayer">Bayer 8×8</option><option value="threshold">Umbral (blanco y negro)</option><option value="gray">Escala de grises</option></select></div>
  <div class="control-group"><div class="range-title"><label for="brightness">Brillo</label><output id="brightnessOut">0</output></div><input id="brightness" type="range" min="-100" max="100" value="0"></div>
  <div class="control-group"><div class="range-title"><label for="contrast">Contraste</label><output id="contrastOut">0</output></div><input id="contrast" type="range" min="-100" max="100" value="0"></div>
+ <div class="control-group"><div class="range-title"><label for="exposure">Exposición</label><output id="exposureOut">0</output></div><input id="exposure" type="range" min="-100" max="100" value="0"></div>
+ <div class="control-group"><div class="range-title"><label for="highlights">Iluminaciones</label><output id="highlightsOut">0</output></div><input id="highlights" type="range" min="-100" max="100" value="0"></div>
+ <div class="control-group"><div class="range-title"><label for="shadows">Sombras</label><output id="shadowsOut">0</output></div><input id="shadows" type="range" min="-100" max="100" value="0"></div>
+ <div class="control-group"><div class="range-title"><label for="sharpness">Nitidez</label><output id="sharpnessOut">0</output></div><input id="sharpness" type="range" min="0" max="100" value="0"></div>
  <div class="control-group"><div class="range-title"><label for="gamma">Gamma</label><output id="gammaOut">1.00</output></div><input id="gamma" type="range" min="0.40" max="2.20" step="0.05" value="1"></div>
  <div class="control-group"><div class="range-title"><label for="threshold">Umbral</label><output id="thresholdOut">128</output></div><input id="threshold" type="range" min="0" max="255" value="128"></div>
  <div class="control-group"><div class="range-title"><label for="strength">Intensidad del tramado</label><output id="strengthOut">100%</output></div><input id="strength" type="range" min="20" max="160" value="100"></div>
@@ -31,6 +35,16 @@
  <div class="canvas-stage" id="canvasStage"><div class="empty-state" id="emptyState"><div class="empty-art">▧</div><strong>Tu imagen aparecerá aquí</strong><span>Sube una fotografía para empezar a trabajar.</span></div><canvas id="resultCanvas" hidden></canvas><canvas id="originalCanvas" hidden></canvas><div class="split-view" id="splitView" hidden><div><small>ORIGINAL</small><canvas id="splitOriginal"></canvas></div><div><small>RESULTADO</small><canvas id="splitResult"></canvas></div></div></div>
  <div class="preview-footer"><span id="imageInfo">Sin imagen cargada</span><span id="pixelInfo">—</span></div>
  <div class="export-row"><button id="downloadPng" class="primary" disabled>↓ Exportar PNG</button><button id="downloadSvg" class="secondary" disabled>↓ SVG contenedor</button></div>
+ <section class="compare-section">
+  <div class="compare-head"><div><span class="step">04</span><h2>Comparador de tramados</h2></div><span class="compare-hint">Misma fotografía y ajustes · cuatro resultados</span></div>
+  <div class="compare-grid">
+   <article class="compare-card"><div class="compare-label">FLOYD–STEINBERG</div><canvas id="compareFs"></canvas></article>
+   <article class="compare-card"><div class="compare-label">ATKINSON</div><canvas id="compareAtkinson"></canvas></article>
+   <article class="compare-card"><div class="compare-label">JARVIS</div><canvas id="compareJarvis"></canvas></article>
+   <article class="compare-card"><div class="compare-label">STUCKI</div><canvas id="compareStucki"></canvas></article>
+  </div>
+  <p class="compare-hint">El comparador se actualiza al cambiar la imagen o los ajustes. Selecciona después el método preferido en «Método de conversión» para exportarlo.</p>
+ </section>
  <p class="note"><strong>Nota:</strong> el SVG de esta versión contiene la imagen procesada incrustada; no es todavía un trazado vectorial de contornos. Para grabado raster, utiliza PNG.</p>
 </section>
 </section>
@@ -44,7 +58,7 @@
  </div>
  <div class="dimensions-foot"><span id="outputSize">Salida: 1181 × 1181 px</span><span>El tamaño físico se define al importar en tu software láser.</span></div>
 </section>
-<section class="info-grid"><article><span>01 / IMPORTAR</span><h3>Tu imagen, tu dispositivo</h3><p>Las fotografías no se envían a ningún servidor. Todo el procesamiento se realiza localmente en el navegador.</p></article><article><span>02 / AJUSTAR</span><h3>Controla el resultado</h3><p>Prueba varios algoritmos y modifica brillo, contraste, gamma y umbral antes de exportar.</p></article><article><span>03 / GRABAR</span><h3>Haz siempre una prueba</h3><p>La potencia, velocidad, enfoque y material cambian el resultado. Los perfiles son puntos de partida, no parámetros de máquina.</p></article></section>
+<section class="info-grid"><article><span>01 / IMPORTAR</span><h3>Tu imagen, tu dispositivo</h3><p>Las fotografías no se envían a ningún servidor. Todo el procesamiento se realiza localmente en el navegador.</p></article><article><span>02 / AJUSTAR</span><h3>Controla el resultado</h3><p>Prueba varios algoritmos y modifica exposición, luces, sombras, nitidez, contraste y tramado antes de exportar.</p></article><article><span>03 / GRABAR</span><h3>Haz siempre una prueba</h3><p>La potencia, velocidad, enfoque y material cambian el resultado. Los perfiles son puntos de partida, no parámetros de máquina.</p></article></section>
 </main>
 <footer><span>PEPITAS LASER STUDIO · 1.0 BETA</span><span>Herramienta independiente · Hecha para crear</span></footer>
 <script src="app.js"></script>

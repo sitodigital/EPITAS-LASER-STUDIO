@@ -1,0 +1,13 @@
+PEPITAS LASER STUDIO — versión 1.2
+Novedad principal: comparador simultáneo de cuatro tramados:
+- Floyd–Steinberg
+- Atkinson
+- Jarvis–Judice–Ninke
+- Stucki
+
+El comparador usa la misma imagen y los ajustes fotográficos actuales. Se actualiza al cargar imagen o modificar ajustes. Para exportar un resultado, selecciona el método en el selector principal y utiliza Exportar PNG.
+
+Actualización:
+Sustituir index.html, styles.css, app.js y sw.js en GitHub. Hacer Commit changes en main y esperar el despliegue Success de Cloudflare. Recargar la PWA.
+
+Nota: el comparador genera vistas previas en resolución de trabajo y aplica los mismos parámetros tonales. Realizar pruebas físicas en el material real antes de producción.
