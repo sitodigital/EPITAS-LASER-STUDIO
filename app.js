@@ -1,13 +1,16 @@
 const $=id=>document.getElementById(id);
 const fileInput=$('fileInput'), result=$('resultCanvas'), original=$('originalCanvas'), ctx=result.getContext('2d',{willReadFrequently:true});
 let sourceImage=null, sourceName='imagen', ratio=1, deferredPrompt=null, currentView='result';
-const settings=['method','brightness','contrast','gamma','threshold','strength','invert','preset'];
+const settings=['brightness','contrast','gamma','threshold','strength'];
 const presets={wood:{method:'fs',contrast:22,brightness:4,gamma:.9,threshold:128,hint:'Madera clara: prueba Floyd–Steinberg y contraste alto. Ajusta según veta y tono.'},mdf:{method:'atkinson',contrast:30,brightness:8,gamma:.85,threshold:135,hint:'MDF: suele agradecer contraste alto. Comprueba el tono real de tu tablero.'},slate:{method:'jarvis',contrast:18,brightness:0,gamma:1.05,threshold:128,hint:'Pizarra: prueba tramado Jarvis y realiza una muestra para controlar el acabado.'},leather:{method:'fs',contrast:15,brightness:5,gamma:1,threshold:128,hint:'Cuero: empieza con tramado suave y poca densidad; prueba en una zona sobrante.'},anodized:{method:'threshold',contrast:35,brightness:0,gamma:1,threshold:140,hint:'Aluminio anodizado: el resultado depende mucho del recubrimiento y del equipo.'},custom:{hint:'Ajusta manualmente todos los parámetros.'}};
 function setVal(id,v){$(id).value=v;updateOutput(id)}
 function updateOutput(id){const v=$(id).value;const suffix={strength:'%',gamma:''};$(id+'Out').textContent=id==='gamma'?Number(v).toFixed(2):v+(suffix[id]||'')}
 function applyPreset(){const p=presets[$('preset').value];if(!p)return;if(p.method)setVal('method',p.method);['contrast','brightness','gamma','threshold'].forEach(k=>{if(p[k]!==undefined)setVal(k,p[k])});$('presetHint').textContent=p.hint;render()}
 $('preset').addEventListener('change',applyPreset);
 settings.forEach(id=>$(id).addEventListener('input',()=>{updateOutput(id);$('preset').value='custom';$('presetHint').textContent=presets.custom.hint;render()}));
+// Los desplegables y casillas se actualizan con el evento change.
+$('method').addEventListener('change',()=>{$('preset').value='custom';$('presetHint').textContent=presets.custom.hint;render()});
+$('invert').addEventListener('change',()=>{ $('preset').value='custom'; $('presetHint').textContent=presets.custom.hint; render() });
 $('resetBtn').onclick=()=>{['brightness','contrast','threshold'].forEach(k=>setVal(k,k==='threshold'?128:0));setVal('gamma',1);setVal('strength',100);$('method').value='fs';$('invert').checked=false;$('preset').value='wood';applyPreset()};
 fileInput.addEventListener('change',e=>loadFile(e.target.files[0]));
 function loadFile(file){if(!file)return;if(!file.type.startsWith('image/')){alert('Selecciona un archivo de imagen.');return}const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{sourceImage=img;sourceName=file.name.replace(/\.[^.]+$/,'')||'grabado';ratio=img.width/img.height;$('emptyState').hidden=true;original.hidden=false;result.hidden=false;const max=1800,s=Math.min(1,max/Math.max(img.width,img.height));const w=Math.round(img.width*s),h=Math.round(img.height*s);[original,result].forEach(c=>{c.width=w;c.height=h});original.getContext('2d').drawImage(img,0,0,w,h);$('widthMm').value=100;$('heightMm').value=(100*h/w).toFixed(1);$('imageInfo').textContent=`${file.name} · ${img.width} × ${img.height} px`;$('downloadPng').disabled=false;$('downloadSvg').disabled=false;URL.revokeObjectURL(url);render();updateSize()};img.onerror=()=>alert('No se pudo abrir esta imagen.');img.src=url}
