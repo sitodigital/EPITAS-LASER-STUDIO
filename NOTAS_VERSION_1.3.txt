@@ -1,0 +1,11 @@
+PEPITAS LASER STUDIO · VERSIÓN 1.3
+
+NOVEDAD: ELIMINACIÓN MANUAL DE FONDO
+- Selección de un punto de color en la imagen.
+- Eliminación de la zona de color conectada mediante tolerancia ajustable.
+- Vista de transparencia con cuadrícula.
+- Restauración de la imagen original.
+- PNG y SVG conservan la transparencia del resultado.
+
+IMPORTANTE
+Esta versión incorpora eliminación manual por selección de color, no segmentación automática mediante inteligencia artificial. Funciona mejor con fondos uniformes y separados del sujeto. Fondos complejos, pelo, transparencias y sombras pueden requerir retoques en otra herramienta. Haz siempre una prueba antes de grabar.
