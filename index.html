@@ -12,7 +12,7 @@
   <div class="top-actions"><span class="local-pill">● Procesamiento local</span><button id="installBtn" class="ghost" hidden>Instalar aplicación</button></div>
 </header>
 <main>
-<section class="intro"><div><p class="eyebrow">ESTUDIO DE IMAGEN · VERSIÓN 1.4</p><h1>De fotografía a <em>grabado.</em></h1><p class="sub">Prepara imágenes para tu láser de diodo con controles precisos, tramados y exportación lista para tu flujo de trabajo.</p></div><div class="intro-tag">V1.4 <span>·</span> BETA</div></section>
+<section class="intro"><div><p class="eyebrow">ESTUDIO DE IMAGEN · VERSIÓN 1.5</p><h1>De fotografía a <em>grabado.</em></h1><p class="sub">Prepara imágenes para tu láser de diodo con controles precisos, tramados y exportación lista para tu flujo de trabajo.</p></div><div class="intro-tag">V1.5 <span>·</span> BETA</div></section>
 <section class="workspace">
 <aside class="panel controls">
  <div class="panel-head"><div><span class="step">01</span><h2>Preparar imagen</h2></div><button id="resetBtn" class="text-btn">Restablecer</button></div>
@@ -32,6 +32,20 @@
   <div class="transform-grid"><button id="rotateLeftBtn" class="secondary" disabled>↶ Girar −90°</button><button id="rotateRightBtn" class="secondary" disabled>↷ Girar +90°</button><button id="flipHBtn" class="secondary" disabled>↔ Espejo H</button><button id="flipVBtn" class="secondary" disabled>↕ Espejo V</button></div>
   <div class="crop-actions"><button id="cropModeBtn" class="secondary" disabled>▣ Seleccionar recorte</button><button id="applyCropBtn" class="primary" disabled>Aplicar recorte</button><button id="cancelCropBtn" class="text-btn" disabled>Cancelar</button></div>
   <small id="transformStatus">Carga una imagen para activar las herramientas.</small>
+ </section>
+
+ <section class="bg-tools vector-tools">
+  <div class="bg-tools-head"><span class="step">NUEVO · 1.5</span><h3>Vectorización real</h3></div>
+  <p>Convierte la imagen procesada en contornos SVG editables. Ideal para siluetas, dibujos y logotipos de alto contraste.</p>
+  <div class="control-group"><label for="vectorSource">Imagen de partida</label><select id="vectorSource" disabled><option value="result">Resultado procesado</option><option value="original">Imagen original</option></select></div>
+  <div class="range-title"><label for="vectorThreshold">Umbral de vectorización</label><output id="vectorThresholdOut">128</output></div>
+  <input id="vectorThreshold" type="range" min="0" max="255" value="128" disabled>
+  <div class="range-title"><label for="vectorSpeckles">Eliminar detalles menores de</label><output id="vectorSpecklesOut">3 px</output></div>
+  <input id="vectorSpeckles" type="range" min="0" max="80" value="3" disabled>
+  <label class="switch"><input id="vectorInvert" type="checkbox"><span></span><small>Invertir zonas negras y blancas</small></label>
+  <button id="vectorizeBtn" class="primary wide" disabled>Crear trazados SVG</button>
+  <button id="downloadVectorSvg" class="secondary wide" disabled>↓ Exportar SVG vectorial</button>
+  <small id="vectorStatus">Carga una imagen para activar la vectorización.</small>
  </section>
  <div class="control-group"><label for="preset">Material de destino</label><select id="preset"><option value="wood">Madera clara / contrachapado</option><option value="mdf">MDF</option><option value="slate">Pizarra</option><option value="leather">Cuero</option><option value="anodized">Aluminio anodizado</option><option value="custom">Personalizado</option></select><p class="hint" id="presetHint">Punto de partida: contraste marcado y tramado fino. Haz una prueba en retal.</p></div>
  <div class="control-group"><label for="method">Método de conversión</label><select id="method"><option value="fs">Floyd–Steinberg</option><option value="atkinson">Atkinson</option><option value="jarvis">Jarvis–Judice–Ninke</option><option value="stucki">Stucki</option><option value="bayer">Bayer 8×8</option><option value="threshold">Umbral (blanco y negro)</option><option value="gray">Escala de grises</option></select></div>
@@ -61,7 +75,7 @@
   </div>
   <p class="compare-hint">El comparador se actualiza al cambiar la imagen o los ajustes. Selecciona después el método preferido en «Método de conversión» para exportarlo.</p>
  </section>
- <p class="note"><strong>Nota:</strong> el SVG de esta versión contiene la imagen procesada incrustada; no es todavía un trazado vectorial de contornos. Para grabado raster, utiliza PNG.</p>
+ <p class="note"><strong>Nota:</strong> «SVG contenedor» incrusta la imagen raster. La exportación «SVG vectorial» crea trazados geométricos editables. En fotografías complejas puede generar muchos nodos; revisa siempre los contornos en tu programa láser.</p>
 </section>
 </section>
 <section class="panel dimensions">

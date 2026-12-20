@@ -1,0 +1,28 @@
+PEPITAS LASER STUDIO · VERSIÓN 1.5
+
+NOVEDAD: VECTORIZACIÓN REAL A SVG
+- Genera trazados geométricos SVG a partir de la imagen procesada o de la imagen original.
+- Umbral ajustable para definir las zonas que se convierten en trazados.
+- Filtro de detalles pequeños para eliminar motas y ruido aislado.
+- Inversión de zonas para elegir qué áreas se convierten en formas negras.
+- Exportación SVG con unidades físicas en milímetros y trazados editables.
+- Procesamiento local en el navegador; no se suben imágenes a servidores.
+- Reducción de tamaño de análisis a un máximo de 1000 px en el lado mayor para controlar el rendimiento.
+
+USO RECOMENDADO
+1. Carga una imagen y prepara el contraste con los controles habituales.
+2. En «Vectorización real», selecciona Resultado procesado o Imagen original.
+3. Ajusta el umbral y el tamaño mínimo de detalles.
+4. Pulsa «Crear trazados SVG» y después «Exportar SVG vectorial».
+5. Abre el SVG en tu programa láser y revisa los contornos antes de cortar o grabar.
+
+IMPORTANTE
+- Esta función crea contornos vectoriales reales, no una imagen raster incrustada dentro de SVG.
+- Está especialmente indicada para logotipos, dibujos, iconos y siluetas de alto contraste.
+- En fotografías complejas puede generar muchos contornos y no sustituye un trabajo de limpieza manual.
+- El filtro de detalles elimina componentes pequeños aislados; no elimina todos los defectos de contorno.
+- El SVG se crea con formas rellenas negras. Revisa si tu programa láser las interpreta como grabado o si necesitas convertirlas a líneas de corte.
+- Realiza siempre una prueba en material sobrante y comprueba dimensiones y escala en tu software.
+
+ARCHIVOS ACTUALIZADOS
+index.html, styles.css, app.js, sw.js y esta nota de versión.

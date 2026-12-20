@@ -13,7 +13,7 @@ $('method').addEventListener('change',()=>{$('preset').value='custom';$('presetH
 $('invert').addEventListener('change',()=>{ $('preset').value='custom'; $('presetHint').textContent=presets.custom.hint; render() });
 $('resetBtn').onclick=()=>{if(rawImageData){original.getContext('2d').putImageData(rawImageData,0,0);bgSample=null;cancelCrop();$('bgStatus').textContent='Imagen original restaurada.'}['brightness','contrast','exposure','highlights','shadows','sharpness'].forEach(k=>setVal(k,0));setVal('threshold',128);setVal('gamma',1);setVal('strength',100);$('method').value='fs';$('invert').checked=false;$('preset').value='wood';applyPreset()};
 fileInput.addEventListener('change',e=>loadFile(e.target.files[0]));
-function loadFile(file){if(!file)return;if(!file.type.startsWith('image/')){alert('Selecciona un archivo de imagen.');return}const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{sourceImage=img;sourceName=file.name.replace(/\.[^.]+$/,'')||'grabado';ratio=img.width/img.height;$('emptyState').hidden=true;original.hidden=false;result.hidden=false;const max=1800,s=Math.min(1,max/Math.max(img.width,img.height));const w=Math.round(img.width*s),h=Math.round(img.height*s);[original,result].forEach(c=>{c.width=w;c.height=h});original.getContext('2d').drawImage(img,0,0,w,h);rawImageData=original.getContext('2d').getImageData(0,0,w,h);bgSample=null;bgLastPoint=null;cropMode=false;cropStart=cropEnd=null;$('cropSelection').hidden=true;setBgEnabled(true);$('transformStatus').textContent='Puedes girar, reflejar o seleccionar un área para recortar.';$('bgStatus').textContent='Pulsa «Seleccionar fondo» y después toca el fondo en la vista previa.';$('canvasStage').classList.add('checker');$('widthMm').value=100;$('heightMm').value=(100*h/w).toFixed(1);$('imageInfo').textContent=`${file.name} · ${img.width} × ${img.height} px`;$('downloadPng').disabled=false;$('downloadSvg').disabled=false;URL.revokeObjectURL(url);render();updateSize()};img.onerror=()=>alert('No se pudo abrir esta imagen.');img.src=url}
+function loadFile(file){if(!file)return;if(!file.type.startsWith('image/')){alert('Selecciona un archivo de imagen.');return}const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{sourceImage=img;sourceName=file.name.replace(/\.[^.]+$/,'')||'grabado';ratio=img.width/img.height;$('emptyState').hidden=true;original.hidden=false;result.hidden=false;const max=1800,s=Math.min(1,max/Math.max(img.width,img.height));const w=Math.round(img.width*s),h=Math.round(img.height*s);[original,result].forEach(c=>{c.width=w;c.height=h});original.getContext('2d').drawImage(img,0,0,w,h);rawImageData=original.getContext('2d').getImageData(0,0,w,h);bgSample=null;bgLastPoint=null;cropMode=false;cropStart=cropEnd=null;$('cropSelection').hidden=true;setBgEnabled(true);setVectorEnabled(true);$('transformStatus').textContent='Puedes girar, reflejar o seleccionar un área para recortar.';$('bgStatus').textContent='Pulsa «Seleccionar fondo» y después toca el fondo en la vista previa.';$('canvasStage').classList.add('checker');$('widthMm').value=100;$('heightMm').value=(100*h/w).toFixed(1);$('imageInfo').textContent=`${file.name} · ${img.width} × ${img.height} px`;$('downloadPng').disabled=false;$('downloadSvg').disabled=false;URL.revokeObjectURL(url);render();updateSize()};img.onerror=()=>alert('No se pudo abrir esta imagen.');img.src=url}
 const drop=$('dropZone');['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.style.background='#edf6ef'}));['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.style.background=''}));drop.addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
 function adjustTone(gray,w,h){
  const exposure=Number($('exposure').value)/50;
@@ -100,3 +100,44 @@ function saveBlob(blob,name){const a=document.createElement('a'),u=URL.createObj
 let deferredInstall;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;$('installBtn').hidden=false});$('installBtn').onclick=async()=>{if(deferredInstall){deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$('installBtn').hidden=true}};
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 updateSize();['brightness','contrast','gamma','threshold','strength'].forEach(updateOutput);applyPreset();
+
+// Vectorización raster-a-contorno: genera geometría SVG real sin servicios externos.
+let vectorSvgText='';
+function setVectorEnabled(on){['vectorSource','vectorThreshold','vectorSpeckles','vectorizeBtn'].forEach(id=>$(id).disabled=!on);if(!on){$('downloadVectorSvg').disabled=true;vectorSvgText='';}}
+function vectorOutput(){ $('vectorThresholdOut').textContent=$('vectorThreshold').value; $('vectorSpecklesOut').textContent=$('vectorSpeckles').value+' px'; }
+['vectorThreshold','vectorSpeckles'].forEach(id=>$(id).addEventListener('input',()=>{vectorOutput();vectorSvgText='';$('downloadVectorSvg').disabled=true;}));
+$('vectorInvert').addEventListener('change',()=>{vectorSvgText='';$('downloadVectorSvg').disabled=true;});
+function vectorizeImage(){
+ if(!sourceImage)return;
+ const source=$('vectorSource').value==='original'?original:result;
+ const maxSide=1000,scale=Math.min(1,maxSide/Math.max(source.width,source.height));
+ const w=Math.max(1,Math.round(source.width*scale)),h=Math.max(1,Math.round(source.height*scale));
+ const tmp=document.createElement('canvas');tmp.width=w;tmp.height=h;const tc=tmp.getContext('2d',{willReadFrequently:true});tc.drawImage(source,0,0,w,h);
+ const px=tc.getImageData(0,0,w,h).data,threshold=Number($('vectorThreshold').value),invert=$('vectorInvert').checked;
+ const mask=new Uint8Array(w*h);
+ for(let i=0,p=0;i<px.length;i+=4,p++){const lum=.2126*px[i]+.7152*px[i+1]+.0722*px[i+2];mask[p]=(px[i+3]>16 && (invert?lum>=threshold:lum<threshold))?1:0;}
+ const minArea=Number($('vectorSpeckles').value); if(minArea>1){const seen=new Uint8Array(mask.length),stack=[];for(let p=0;p<mask.length;p++){if(!mask[p]||seen[p])continue;stack.length=0;stack.push(p);seen[p]=1;const comp=[];while(stack.length){const q=stack.pop();comp.push(q);const x=q%w,y=(q/w)|0;const ns=[x?q-1:-1,x<w-1?q+1:-1,y?q-w:-1,y<h-1?q+w:-1];for(const n of ns)if(n>=0&&mask[n]&&!seen[n]){seen[n]=1;stack.push(n)}}if(comp.length<minArea)for(const q of comp)mask[q]=0;}}
+ // Cada borde expuesto de píxel negro forma parte del contorno. Los bordes compartidos se omiten.
+ const edges=new Map(),edgeKeys=[];let edgeCount=0;
+ const add=(ax,ay,bx,by)=>{const k=ax+','+ay;if(!edges.has(k)){edges.set(k,[]);edgeKeys.push(k)}edges.get(k).push([bx,by]);edgeCount++};
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const p=y*w+x;if(!mask[p])continue;if(y===0||!mask[p-w])add(x,y,x+1,y);if(x===w-1||!mask[p+1])add(x+1,y,x+1,y+1);if(y===h-1||!mask[p+w])add(x+1,y+1,x,y+1);if(x===0||!mask[p-1])add(x,y+1,x,y);}
+ const paths=[];let consumed=0,keyCursor=0;
+ while(consumed<edgeCount){let startKey=null;while(keyCursor<edgeKeys.length){const candidate=edgeKeys[keyCursor++];if(edges.get(candidate).length){startKey=candidate;break}}if(!startKey)break;
+  const [sx,sy]=startKey.split(',').map(Number);let x=sx,y=sy,prevDir=-1,pts=[[x,y]],guard=0;
+  while(guard++<edgeCount+5){const key=x+','+y,arr=edges.get(key);if(!arr||!arr.length)break;
+   // Elegir continuidad con preferencia de giro a la derecha para separar contactos diagonales.
+   let pick=0,best=-999;for(let j=0;j<arr.length;j++){const [nx,ny]=arr[j],dir=nx>x?0:ny>y?1:nx<x?2:3;const turn=prevDir<0?0:(dir-prevDir+4)%4;const score=turn===1?4:turn===0?3:turn===3?2:1;if(score>best){best=score;pick=j}}
+   const [nx,ny]=arr.splice(pick,1)[0];consumed++;const dir=nx>x?0:ny>y?1:nx<x?2:3;
+   if(dir!==prevDir&&pts.length>1)pts[pts.length-1]=[x,y];
+   x=nx;y=ny;prevDir=dir;pts.push([x,y]);if(x===sx&&y===sy)break;
+  }
+  if(pts.length>=5&&x===sx&&y===sy){const compact=[];for(let i=0;i<pts.length-1;i++){const a=pts[(i-1+pts.length-1)%(pts.length-1)],b=pts[i],c=pts[(i+1)%(pts.length-1)];if((b[0]-a[0])*(c[1]-b[1])!==(b[1]-a[1])*(c[0]-b[0]))compact.push(b)}if(compact.length>=3){const d='M'+compact.map((q,i)=>(i?'L':'')+q[0]+' '+q[1]).join(' ')+'Z';paths.push(d)}}
+ }
+ const mmW=Math.max(1,Number($('widthMm').value)||100),mmH=Math.max(1,Number($('heightMm').value)||100);
+ vectorSvgText=`<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${mmW}mm" height="${mmH}mm" viewBox="0 0 ${w} ${h}">\n<title>${(sourceName||'Diseño').replace(/[<>&"']/g,'')}</title>\n<path fill="#000" fill-rule="evenodd" d="${paths.join(' ')}"/>\n</svg>`;
+ $('downloadVectorSvg').disabled=paths.length===0;
+ $('vectorStatus').textContent=paths.length?`Vectorización completada: ${paths.length} contornos · ${w} × ${h} px · ${Math.round(vectorSvgText.length/1024)} KB SVG. Escala física: ${mmW} × ${mmH} mm.`:'No se han encontrado zonas que cumplan el umbral. Prueba otro umbral o invierte la imagen.';
+}
+$('vectorizeBtn').addEventListener('click',()=>{try{vectorizeImage()}catch(err){console.error(err);$('vectorStatus').textContent='No se pudo completar la vectorización. Prueba con una imagen más pequeña.';}});
+$('downloadVectorSvg').addEventListener('click',()=>{if(vectorSvgText)saveBlob(new Blob([vectorSvgText],{type:'image/svg+xml;charset=utf-8'}),sourceName+'_vector.svg')});
+vectorOutput();setVectorEnabled(!!sourceImage);
