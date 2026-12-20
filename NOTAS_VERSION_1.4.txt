@@ -1,0 +1,17 @@
+PEPITAS LASER STUDIO · VERSIÓN 1.4
+
+NOVEDAD: ENCUADRE Y ORIENTACIÓN
+- Giro de imagen 90 grados a izquierda o derecha.
+- Volteo horizontal y vertical.
+- Selección rectangular por arrastre para recortar la imagen.
+- El resultado procesado, comparador y exportaciones utilizan la imagen transformada.
+- Se actualiza la proporción y el tamaño físico al girar o recortar.
+
+USO
+1. Carga una fotografía.
+2. Usa los botones de giro o espejo si lo necesitas.
+3. Para recortar, pulsa «Seleccionar recorte», arrastra sobre la imagen y pulsa «Aplicar recorte».
+4. Continúa con los ajustes, tramados y exportación.
+
+IMPORTANTE
+El recorte es destructivo sobre la imagen de trabajo actual; vuelve a cargar la fotografía original para recuperar el encuadre anterior. El volteo horizontal puede ser útil para trabajos que deban grabarse en espejo, pero comprueba siempre la orientación en tu software láser. Haz una prueba antes de grabar.

@@ -12,7 +12,7 @@
   <div class="top-actions"><span class="local-pill">● Procesamiento local</span><button id="installBtn" class="ghost" hidden>Instalar aplicación</button></div>
 </header>
 <main>
-<section class="intro"><div><p class="eyebrow">ESTUDIO DE IMAGEN · VERSIÓN 1.3</p><h1>De fotografía a <em>grabado.</em></h1><p class="sub">Prepara imágenes para tu láser de diodo con controles precisos, tramados y exportación lista para tu flujo de trabajo.</p></div><div class="intro-tag">V1.3 <span>·</span> BETA</div></section>
+<section class="intro"><div><p class="eyebrow">ESTUDIO DE IMAGEN · VERSIÓN 1.4</p><h1>De fotografía a <em>grabado.</em></h1><p class="sub">Prepara imágenes para tu láser de diodo con controles precisos, tramados y exportación lista para tu flujo de trabajo.</p></div><div class="intro-tag">V1.4 <span>·</span> BETA</div></section>
 <section class="workspace">
 <aside class="panel controls">
  <div class="panel-head"><div><span class="step">01</span><h2>Preparar imagen</h2></div><button id="resetBtn" class="text-btn">Restablecer</button></div>
@@ -25,6 +25,13 @@
   <input id="bgTolerance" type="range" min="5" max="120" value="35" disabled>
   <div class="bg-actions"><button id="removeBgBtn" class="primary" disabled>Eliminar fondo</button><button id="restoreBgBtn" class="text-btn" disabled>Restaurar original</button></div>
   <small id="bgStatus">Carga una imagen para activar esta herramienta.</small>
+ </section>
+ <section class="bg-tools transform-tools">
+  <div class="bg-tools-head"><span class="step">NUEVO · 1.4</span><h3>Encuadre y orientación</h3></div>
+  <p>Gira, refleja o recorta la imagen antes de aplicar el tramado.</p>
+  <div class="transform-grid"><button id="rotateLeftBtn" class="secondary" disabled>↶ Girar −90°</button><button id="rotateRightBtn" class="secondary" disabled>↷ Girar +90°</button><button id="flipHBtn" class="secondary" disabled>↔ Espejo H</button><button id="flipVBtn" class="secondary" disabled>↕ Espejo V</button></div>
+  <div class="crop-actions"><button id="cropModeBtn" class="secondary" disabled>▣ Seleccionar recorte</button><button id="applyCropBtn" class="primary" disabled>Aplicar recorte</button><button id="cancelCropBtn" class="text-btn" disabled>Cancelar</button></div>
+  <small id="transformStatus">Carga una imagen para activar las herramientas.</small>
  </section>
  <div class="control-group"><label for="preset">Material de destino</label><select id="preset"><option value="wood">Madera clara / contrachapado</option><option value="mdf">MDF</option><option value="slate">Pizarra</option><option value="leather">Cuero</option><option value="anodized">Aluminio anodizado</option><option value="custom">Personalizado</option></select><p class="hint" id="presetHint">Punto de partida: contraste marcado y tramado fino. Haz una prueba en retal.</p></div>
  <div class="control-group"><label for="method">Método de conversión</label><select id="method"><option value="fs">Floyd–Steinberg</option><option value="atkinson">Atkinson</option><option value="jarvis">Jarvis–Judice–Ninke</option><option value="stucki">Stucki</option><option value="bayer">Bayer 8×8</option><option value="threshold">Umbral (blanco y negro)</option><option value="gray">Escala de grises</option></select></div>
@@ -41,7 +48,7 @@
 </aside>
 <section class="panel preview-panel">
  <div class="panel-head"><div><span class="step">02</span><h2>Vista previa</h2></div><div class="view-toggle"><button class="active" data-view="result">Resultado</button><button data-view="original">Original</button><button data-view="split">Comparar</button></div></div>
- <div class="canvas-stage" id="canvasStage"><div class="empty-state" id="emptyState"><div class="empty-art">▧</div><strong>Tu imagen aparecerá aquí</strong><span>Sube una fotografía para empezar a trabajar.</span></div><canvas id="resultCanvas" hidden></canvas><canvas id="originalCanvas" hidden></canvas><div class="split-view" id="splitView" hidden><div><small>ORIGINAL</small><canvas id="splitOriginal"></canvas></div><div><small>RESULTADO</small><canvas id="splitResult"></canvas></div></div></div>
+ <div class="canvas-stage" id="canvasStage"><div id="cropSelection" hidden></div><div class="empty-state" id="emptyState"><div class="empty-art">▧</div><strong>Tu imagen aparecerá aquí</strong><span>Sube una fotografía para empezar a trabajar.</span></div><canvas id="resultCanvas" hidden></canvas><canvas id="originalCanvas" hidden></canvas><div class="split-view" id="splitView" hidden><div><small>ORIGINAL</small><canvas id="splitOriginal"></canvas></div><div><small>RESULTADO</small><canvas id="splitResult"></canvas></div></div></div>
  <div class="preview-footer"><span id="imageInfo">Sin imagen cargada</span><span id="pixelInfo">—</span></div>
  <div class="export-row"><button id="downloadPng" class="primary" disabled>↓ Exportar PNG</button><button id="downloadSvg" class="secondary" disabled>↓ SVG contenedor</button></div>
  <section class="compare-section">
@@ -69,6 +76,6 @@
 </section>
 <section class="info-grid"><article><span>01 / IMPORTAR</span><h3>Tu imagen, tu dispositivo</h3><p>Las fotografías no se envían a ningún servidor. Todo el procesamiento se realiza localmente en el navegador.</p></article><article><span>02 / AJUSTAR</span><h3>Controla el resultado</h3><p>Prueba varios algoritmos y modifica exposición, luces, sombras, nitidez, contraste y tramado antes de exportar.</p></article><article><span>03 / GRABAR</span><h3>Haz siempre una prueba</h3><p>La potencia, velocidad, enfoque y material cambian el resultado. Los perfiles son puntos de partida, no parámetros de máquina.</p></article></section>
 </main>
-<footer><span>PEPITAS LASER STUDIO · 1.3</span><span>Herramienta independiente · Hecha para crear</span></footer>
+<footer><span>PEPITAS LASER STUDIO · 1.4</span><span>Herramienta independiente · Hecha para crear</span></footer>
 <script src="app.js"></script>
 </body></html>
