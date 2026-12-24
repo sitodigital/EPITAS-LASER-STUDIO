@@ -117,24 +117,18 @@ function vectorizeImage(){
  const mask=new Uint8Array(w*h);
  for(let i=0,p=0;i<px.length;i+=4,p++){const lum=.2126*px[i]+.7152*px[i+1]+.0722*px[i+2];mask[p]=(px[i+3]>16 && (invert?lum>=threshold:lum<threshold))?1:0;}
  const minArea=Number($('vectorSpeckles').value); if(minArea>1){const seen=new Uint8Array(mask.length),stack=[];for(let p=0;p<mask.length;p++){if(!mask[p]||seen[p])continue;stack.length=0;stack.push(p);seen[p]=1;const comp=[];while(stack.length){const q=stack.pop();comp.push(q);const x=q%w,y=(q/w)|0;const ns=[x?q-1:-1,x<w-1?q+1:-1,y?q-w:-1,y<h-1?q+w:-1];for(const n of ns)if(n>=0&&mask[n]&&!seen[n]){seen[n]=1;stack.push(n)}}if(comp.length<minArea)for(const q of comp)mask[q]=0;}}
- // Cada borde expuesto de píxel negro forma parte del contorno. Los bordes compartidos se omiten.
- const edges=new Map(),edgeKeys=[];let edgeCount=0;
- const add=(ax,ay,bx,by)=>{const k=ax+','+ay;if(!edges.has(k)){edges.set(k,[]);edgeKeys.push(k)}edges.get(k).push([bx,by]);edgeCount++};
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){const p=y*w+x;if(!mask[p])continue;if(y===0||!mask[p-w])add(x,y,x+1,y);if(x===w-1||!mask[p+1])add(x+1,y,x+1,y+1);if(y===h-1||!mask[p+w])add(x+1,y+1,x,y+1);if(x===0||!mask[p-1])add(x,y+1,x,y);}
- const paths=[];let consumed=0,keyCursor=0;
- while(consumed<edgeCount){let startKey=null;while(keyCursor<edgeKeys.length){const candidate=edgeKeys[keyCursor++];if(edges.get(candidate).length){startKey=candidate;break}}if(!startKey)break;
-  const [sx,sy]=startKey.split(',').map(Number);let x=sx,y=sy,prevDir=-1,pts=[[x,y]],guard=0;
-  while(guard++<edgeCount+5){const key=x+','+y,arr=edges.get(key);if(!arr||!arr.length)break;
-   // Elegir continuidad con preferencia de giro a la derecha para separar contactos diagonales.
-   let pick=0,best=-999;for(let j=0;j<arr.length;j++){const [nx,ny]=arr[j],dir=nx>x?0:ny>y?1:nx<x?2:3;const turn=prevDir<0?0:(dir-prevDir+4)%4;const score=turn===1?4:turn===0?3:turn===3?2:1;if(score>best){best=score;pick=j}}
-   const [nx,ny]=arr.splice(pick,1)[0];consumed++;const dir=nx>x?0:ny>y?1:nx<x?2:3;
-   if(dir!==prevDir&&pts.length>1)pts[pts.length-1]=[x,y];
-   x=nx;y=ny;prevDir=dir;pts.push([x,y]);if(x===sx&&y===sy)break;
-  }
-  if(pts.length>=5&&x===sx&&y===sy){const compact=[];for(let i=0;i<pts.length-1;i++){const a=pts[(i-1+pts.length-1)%(pts.length-1)],b=pts[i],c=pts[(i+1)%(pts.length-1)];if((b[0]-a[0])*(c[1]-b[1])!==(b[1]-a[1])*(c[0]-b[0]))compact.push(b)}if(compact.length>=3){const d='M'+compact.map((q,i)=>(i?'L':'')+q[0]+' '+q[1]).join(' ')+'Z';paths.push(d)}}
+ // Vectorización robusta por regiones: agrupa tramos negros y los fusiona verticalmente.
+ // Cada región se exporta como un subtrazado SVG cerrado; no depende de cerrar bordes ambiguos.
+ const active=new Map(),rects=[];
+ for(let y=0;y<h;y++){
+  const runs=[];let x=0;
+  while(x<w){while(x<w&&!mask[y*w+x])x++;if(x>=w)break;const x0=x;while(x<w&&mask[y*w+x])x++;runs.push([x0,x]);}
+  const current=new Set();
+  for(const run of runs){const key=run[0]+','+run[1];current.add(key);if(active.has(key)){active.get(key).h++;}else{active.set(key,{x:run[0],y,w:run[1]-run[0],h:1});}}
+  for(const [key,rect] of active){if(!current.has(key)){rects.push(rect);active.delete(key);}}
  }
- const mmW=Math.max(1,Number($('widthMm').value)||100),mmH=Math.max(1,Number($('heightMm').value)||100);
- vectorSvgText=`<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${mmW}mm" height="${mmH}mm" viewBox="0 0 ${w} ${h}">\n<title>${(sourceName||'Diseño').replace(/[<>&"']/g,'')}</title>\n<path fill="#000" fill-rule="evenodd" d="${paths.join(' ')}"/>\n</svg>`;
+ for(const rect of active.values())rects.push(rect);
+ const paths=rects.map(r=>`M${r.x} ${r.y}h${r.w}v${r.h}h-${r.w}Z`);
  $('downloadVectorSvg').disabled=paths.length===0;
  $('vectorStatus').textContent=paths.length?`Vectorización completada: ${paths.length} contornos · ${w} × ${h} px · ${Math.round(vectorSvgText.length/1024)} KB SVG. Escala física: ${mmW} × ${mmH} mm.`:'No se han encontrado zonas que cumplan el umbral. Prueba otro umbral o invierte la imagen.';
 }

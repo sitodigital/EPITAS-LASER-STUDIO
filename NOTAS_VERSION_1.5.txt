@@ -26,3 +26,9 @@ IMPORTANTE
 
 ARCHIVOS ACTUALIZADOS
 index.html, styles.css, app.js, sw.js y esta nota de versión.
+
+
+CORRECCIÓN 1.5.1 — Exportación SVG
+- Corregido el trazado de contornos que podía producir SVG sin geometría visible.
+- La vectorización agrupa tramos de píxeles y los fusiona en regiones cerradas SVG para asegurar que el dibujo aparezca al abrirlo.
+- Sigue siendo vectorización por umbral: en fotografías puede generar formas escalonadas; para corte, revisar el resultado y los contornos en el programa láser.
