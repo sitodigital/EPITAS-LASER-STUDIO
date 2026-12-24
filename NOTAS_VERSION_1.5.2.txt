@@ -1,0 +1,11 @@
+PEPITAS LASER STUDIO · VERSIÓN 1.5.2
+Corrección de vectorización SVG
+
+- Corregida la generación del contenido SVG: ahora se construye el trazado y se asigna al archivo exportado.
+- Corregidas las dimensiones físicas en milímetros.
+- Mensajes de estado claros cuando no hay imagen, no hay zonas detectadas o la vectorización termina.
+- El botón de exportación solo se activa cuando existe un SVG válido.
+- Actualizada la caché del service worker para evitar servir archivos antiguos.
+
+Uso: carga una imagen en la parte superior, selecciona imagen de partida, ajusta umbral y pulsa Crear trazados SVG. Después pulsa Exportar SVG vectorial.
+Nota: la vectorización actual genera formas geométricas por regiones de píxeles. Revisa el resultado en el software láser antes de cortar.

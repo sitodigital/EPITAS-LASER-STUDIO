@@ -101,37 +101,63 @@ let deferredInstall;window.addEventListener('beforeinstallprompt',e=>{e.preventD
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 updateSize();['brightness','contrast','gamma','threshold','strength'].forEach(updateOutput);applyPreset();
 
-// Vectorización raster-a-contorno: genera geometría SVG real sin servicios externos.
+// Vectorización raster a SVG: genera trazados cerrados a partir de regiones de píxeles.
 let vectorSvgText='';
-function setVectorEnabled(on){['vectorSource','vectorThreshold','vectorSpeckles','vectorizeBtn'].forEach(id=>$(id).disabled=!on);if(!on){$('downloadVectorSvg').disabled=true;vectorSvgText='';}}
+function setVectorEnabled(on){
+ ['vectorSource','vectorThreshold','vectorSpeckles','vectorizeBtn'].forEach(id=>$(id).disabled=!on);
+ if(!on){$('downloadVectorSvg').disabled=true;vectorSvgText='';$('vectorStatus').textContent='Carga una imagen en la parte superior para activar la vectorización.';}
+ else {$('vectorStatus').textContent='Imagen cargada. Ajusta el umbral y pulsa «Crear trazados SVG».';}
+}
 function vectorOutput(){ $('vectorThresholdOut').textContent=$('vectorThreshold').value; $('vectorSpecklesOut').textContent=$('vectorSpeckles').value+' px'; }
 ['vectorThreshold','vectorSpeckles'].forEach(id=>$(id).addEventListener('input',()=>{vectorOutput();vectorSvgText='';$('downloadVectorSvg').disabled=true;}));
 $('vectorInvert').addEventListener('change',()=>{vectorSvgText='';$('downloadVectorSvg').disabled=true;});
 function vectorizeImage(){
- if(!sourceImage)return;
+ if(!sourceImage){$('vectorStatus').textContent='Primero carga una imagen en «Sube o arrastra una imagen».';return;}
  const source=$('vectorSource').value==='original'?original:result;
+ if(!source.width||!source.height){$('vectorStatus').textContent='No hay una imagen válida para vectorizar.';return;}
+ $('vectorStatus').textContent='Vectorizando…';
  const maxSide=1000,scale=Math.min(1,maxSide/Math.max(source.width,source.height));
  const w=Math.max(1,Math.round(source.width*scale)),h=Math.max(1,Math.round(source.height*scale));
- const tmp=document.createElement('canvas');tmp.width=w;tmp.height=h;const tc=tmp.getContext('2d',{willReadFrequently:true});tc.drawImage(source,0,0,w,h);
+ const tmp=document.createElement('canvas');tmp.width=w;tmp.height=h;
+ const tc=tmp.getContext('2d',{willReadFrequently:true});tc.drawImage(source,0,0,w,h);
  const px=tc.getImageData(0,0,w,h).data,threshold=Number($('vectorThreshold').value),invert=$('vectorInvert').checked;
  const mask=new Uint8Array(w*h);
- for(let i=0,p=0;i<px.length;i+=4,p++){const lum=.2126*px[i]+.7152*px[i+1]+.0722*px[i+2];mask[p]=(px[i+3]>16 && (invert?lum>=threshold:lum<threshold))?1:0;}
- const minArea=Number($('vectorSpeckles').value); if(minArea>1){const seen=new Uint8Array(mask.length),stack=[];for(let p=0;p<mask.length;p++){if(!mask[p]||seen[p])continue;stack.length=0;stack.push(p);seen[p]=1;const comp=[];while(stack.length){const q=stack.pop();comp.push(q);const x=q%w,y=(q/w)|0;const ns=[x?q-1:-1,x<w-1?q+1:-1,y?q-w:-1,y<h-1?q+w:-1];for(const n of ns)if(n>=0&&mask[n]&&!seen[n]){seen[n]=1;stack.push(n)}}if(comp.length<minArea)for(const q of comp)mask[q]=0;}}
- // Vectorización robusta por regiones: agrupa tramos negros y los fusiona verticalmente.
- // Cada región se exporta como un subtrazado SVG cerrado; no depende de cerrar bordes ambiguos.
+ for(let i=0,p=0;i<px.length;i+=4,p++){
+  const lum=.2126*px[i]+.7152*px[i+1]+.0722*px[i+2];
+  mask[p]=(px[i+3]>16&&(invert?lum>=threshold:lum<threshold))?1:0;
+ }
+ // Elimina componentes aislados inferiores al tamaño indicado.
+ const minArea=Number($('vectorSpeckles').value);
+ if(minArea>1){
+  const seen=new Uint8Array(mask.length),stack=[];
+  for(let p=0;p<mask.length;p++){
+   if(!mask[p]||seen[p])continue;
+   stack.length=0;stack.push(p);seen[p]=1;const comp=[];
+   while(stack.length){const q=stack.pop();comp.push(q);const x=q%w,y=Math.floor(q/w);
+    const ns=[x?q-1:-1,x<w-1?q+1:-1,y?q-w:-1,y<h-1?q+w:-1];
+    for(const n of ns)if(n>=0&&mask[n]&&!seen[n]){seen[n]=1;stack.push(n);}
+   }
+   if(comp.length<minArea)for(const q of comp)mask[q]=0;
+  }
+ }
+ // Convierte cada fila de píxeles activos en rectángulos SVG cerrados y fusiona
+ // tramos idénticos en filas consecutivas para reducir el número de nodos.
  const active=new Map(),rects=[];
  for(let y=0;y<h;y++){
   const runs=[];let x=0;
   while(x<w){while(x<w&&!mask[y*w+x])x++;if(x>=w)break;const x0=x;while(x<w&&mask[y*w+x])x++;runs.push([x0,x]);}
   const current=new Set();
-  for(const run of runs){const key=run[0]+','+run[1];current.add(key);if(active.has(key)){active.get(key).h++;}else{active.set(key,{x:run[0],y,w:run[1]-run[0],h:1});}}
+  for(const run of runs){const key=run[0]+','+run[1];current.add(key);if(active.has(key))active.get(key).h++;else active.set(key,{x:run[0],y,w:run[1]-run[0],h:1});}
   for(const [key,rect] of active){if(!current.has(key)){rects.push(rect);active.delete(key);}}
  }
  for(const rect of active.values())rects.push(rect);
- const paths=rects.map(r=>`M${r.x} ${r.y}h${r.w}v${r.h}h-${r.w}Z`);
- $('downloadVectorSvg').disabled=paths.length===0;
- $('vectorStatus').textContent=paths.length?`Vectorización completada: ${paths.length} contornos · ${w} × ${h} px · ${Math.round(vectorSvgText.length/1024)} KB SVG. Escala física: ${mmW} × ${mmH} mm.`:'No se han encontrado zonas que cumplan el umbral. Prueba otro umbral o invierte la imagen.';
+ if(!rects.length){vectorSvgText='';$('downloadVectorSvg').disabled=true;$('vectorStatus').textContent='No se encontraron zonas con ese umbral. Prueba a cambiar el umbral o activa «Invertir zonas negras y blancas».';return;}
+ const paths=rects.map(r=>`M${r.x} ${r.y}h${r.w}v${r.h}h-${r.w}Z`).join(' ');
+ const mmW=Math.max(1,Number($('widthMm').value)||100),mmH=Math.max(1,Number($('heightMm').value)||100);
+ vectorSvgText=`<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${mmW}mm" height="${mmH}mm" viewBox="0 0 ${w} ${h}">\n<path d="${paths}" fill="#000000" fill-rule="evenodd"/>\n</svg>`;
+ $('downloadVectorSvg').disabled=false;
+ $('vectorStatus').textContent=`Vectorización completada: ${rects.length} formas · ${w} × ${h} px. SVG listo para exportar (${Math.round(vectorSvgText.length/1024*10)/10} KB).`;
 }
-$('vectorizeBtn').addEventListener('click',()=>{try{vectorizeImage()}catch(err){console.error(err);$('vectorStatus').textContent='No se pudo completar la vectorización. Prueba con una imagen más pequeña.';}});
-$('downloadVectorSvg').addEventListener('click',()=>{if(vectorSvgText)saveBlob(new Blob([vectorSvgText],{type:'image/svg+xml;charset=utf-8'}),sourceName+'_vector.svg')});
+$('vectorizeBtn').addEventListener('click',()=>{try{vectorizeImage();}catch(err){console.error(err);vectorSvgText='';$('downloadVectorSvg').disabled=true;$('vectorStatus').textContent='Error al vectorizar. Prueba con una imagen más pequeña o consulta la consola del navegador.';}});
+$('downloadVectorSvg').addEventListener('click',()=>{if(!vectorSvgText){$('vectorStatus').textContent='Primero pulsa «Crear trazados SVG».';return;}saveBlob(new Blob([vectorSvgText],{type:'image/svg+xml;charset=utf-8'}),sourceName+'_vector.svg');});
 vectorOutput();setVectorEnabled(!!sourceImage);
