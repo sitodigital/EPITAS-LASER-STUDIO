@@ -37,7 +37,7 @@
  <section class="bg-tools vector-tools">
   <div class="bg-tools-head"><span class="step">NUEVO · 1.5</span><h3>Vectorización real</h3></div>
   <p>Convierte la imagen procesada en contornos SVG editables. Ideal para siluetas, dibujos y logotipos de alto contraste.</p>
-  <div class="control-group"><label for="vectorSource">Imagen de partida</label><select id="vectorSource" disabled><option value="result">Resultado procesado</option><option value="original">Imagen original</option></select></div>
+  <div class="control-group"><label for="vectorSource">Imagen de partida</label><select id="vectorSource" disabled><option value="original" selected>Imagen original</option><option value="result">Resultado procesado</option></select></div>
   <div class="range-title"><label for="vectorThreshold">Umbral de vectorización</label><output id="vectorThresholdOut">128</output></div>
   <input id="vectorThreshold" type="range" min="0" max="255" value="128" disabled>
   <div class="range-title"><label for="vectorSpeckles">Eliminar detalles menores de</label><output id="vectorSpecklesOut">3 px</output></div>
@@ -45,7 +45,7 @@
   <label class="switch"><input id="vectorInvert" type="checkbox"><span></span><small>Invertir zonas negras y blancas</small></label>
   <button id="vectorizeBtn" class="primary wide" disabled>Crear trazados SVG</button>
   <button id="downloadVectorSvg" class="secondary wide" disabled>↓ Exportar SVG vectorial</button>
-  <small id="vectorStatus">Carga una imagen para activar la vectorización.</small>
+  <small id="vectorStatus">Carga una imagen para activar la vectorización. Se recomienda empezar con la imagen original.</small>
  </section>
  <div class="control-group"><label for="preset">Material de destino</label><select id="preset"><option value="wood">Madera clara / contrachapado</option><option value="mdf">MDF</option><option value="slate">Pizarra</option><option value="leather">Cuero</option><option value="anodized">Aluminio anodizado</option><option value="custom">Personalizado</option></select><p class="hint" id="presetHint">Punto de partida: contraste marcado y tramado fino. Haz una prueba en retal.</p></div>
  <div class="control-group"><label for="method">Método de conversión</label><select id="method"><option value="fs">Floyd–Steinberg</option><option value="atkinson">Atkinson</option><option value="jarvis">Jarvis–Judice–Ninke</option><option value="stucki">Stucki</option><option value="bayer">Bayer 8×8</option><option value="threshold">Umbral (blanco y negro)</option><option value="gray">Escala de grises</option></select></div>
@@ -90,6 +90,6 @@
 </section>
 <section class="info-grid"><article><span>01 / IMPORTAR</span><h3>Tu imagen, tu dispositivo</h3><p>Las fotografías no se envían a ningún servidor. Todo el procesamiento se realiza localmente en el navegador.</p></article><article><span>02 / AJUSTAR</span><h3>Controla el resultado</h3><p>Prueba varios algoritmos y modifica exposición, luces, sombras, nitidez, contraste y tramado antes de exportar.</p></article><article><span>03 / GRABAR</span><h3>Haz siempre una prueba</h3><p>La potencia, velocidad, enfoque y material cambian el resultado. Los perfiles son puntos de partida, no parámetros de máquina.</p></article></section>
 </main>
-<footer><span>PEPITAS LASER STUDIO · 1.5.2</span><span>Herramienta independiente · Hecha para crear</span></footer>
+<footer><span>PEPITAS LASER STUDIO · 1.5.3</span><span>Herramienta independiente · Hecha para crear</span></footer>
 <script src="app.js"></script>
 </body></html>

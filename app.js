@@ -3,7 +3,7 @@ const fileInput=$('fileInput'), result=$('resultCanvas'), original=$('originalCa
 let sourceImage=null, sourceName='imagen', ratio=1, deferredPrompt=null, currentView='result', rawImageData=null, bgPickMode=false, bgSample=null, cropMode=false, cropStart=null, cropEnd=null;
 const settings=['brightness','contrast','exposure','highlights','shadows','sharpness','gamma','threshold','strength'];
 const presets={wood:{method:'fs',contrast:22,brightness:4,gamma:.9,threshold:128,hint:'Madera clara: prueba Floyd–Steinberg y contraste alto. Ajusta según veta y tono.'},mdf:{method:'atkinson',contrast:30,brightness:8,gamma:.85,threshold:135,hint:'MDF: suele agradecer contraste alto. Comprueba el tono real de tu tablero.'},slate:{method:'jarvis',contrast:18,brightness:0,gamma:1.05,threshold:128,hint:'Pizarra: prueba tramado Jarvis y realiza una muestra para controlar el acabado.'},leather:{method:'fs',contrast:15,brightness:5,gamma:1,threshold:128,hint:'Cuero: empieza con tramado suave y poca densidad; prueba en una zona sobrante.'},anodized:{method:'threshold',contrast:35,brightness:0,gamma:1,threshold:140,hint:'Aluminio anodizado: el resultado depende mucho del recubrimiento y del equipo.'},custom:{hint:'Ajusta manualmente todos los parámetros.'}};
-function setVal(id,v){$(id).value=v;updateOutput(id)}
+function setVal(id,v){$(id).value=v;if($(id+'Out'))updateOutput(id)}
 function updateOutput(id){const v=$(id).value;const suffix={strength:'%',gamma:''};$(id+'Out').textContent=id==='gamma'?Number(v).toFixed(2):v+(suffix[id]||'')}
 function applyPreset(){const p=presets[$('preset').value];if(!p)return;if(p.method)setVal('method',p.method);['contrast','brightness','gamma','threshold'].forEach(k=>{if(p[k]!==undefined)setVal(k,p[k])});['exposure','highlights','shadows','sharpness'].forEach(k=>setVal(k,0));$('presetHint').textContent=p.hint;render()}
 $('preset').addEventListener('change',applyPreset);
@@ -101,63 +101,88 @@ let deferredInstall;window.addEventListener('beforeinstallprompt',e=>{e.preventD
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 updateSize();['brightness','contrast','gamma','threshold','strength'].forEach(updateOutput);applyPreset();
 
-// Vectorización raster a SVG: genera trazados cerrados a partir de regiones de píxeles.
+// Vectorización 1.5.3: procesamiento limitado para evitar bloqueos en imágenes grandes.
 let vectorSvgText='';
 function setVectorEnabled(on){
- ['vectorSource','vectorThreshold','vectorSpeckles','vectorizeBtn'].forEach(id=>$(id).disabled=!on);
+ ['vectorSource','vectorThreshold','vectorSpeckles','vectorizeBtn','vectorInvert'].forEach(id=>$(id).disabled=!on);
  if(!on){$('downloadVectorSvg').disabled=true;vectorSvgText='';$('vectorStatus').textContent='Carga una imagen en la parte superior para activar la vectorización.';}
- else {$('vectorStatus').textContent='Imagen cargada. Ajusta el umbral y pulsa «Crear trazados SVG».';}
+ else {$('vectorStatus').textContent='Imagen cargada. Se recomienda empezar con «Imagen original». Ajusta el umbral y pulsa «Crear trazados SVG».';}
 }
 function vectorOutput(){ $('vectorThresholdOut').textContent=$('vectorThreshold').value; $('vectorSpecklesOut').textContent=$('vectorSpeckles').value+' px'; }
 ['vectorThreshold','vectorSpeckles'].forEach(id=>$(id).addEventListener('input',()=>{vectorOutput();vectorSvgText='';$('downloadVectorSvg').disabled=true;}));
 $('vectorInvert').addEventListener('change',()=>{vectorSvgText='';$('downloadVectorSvg').disabled=true;});
-function vectorizeImage(){
- if(!sourceImage){$('vectorStatus').textContent='Primero carga una imagen en «Sube o arrastra una imagen».';return;}
+async function vectorizeImage(){
+ if(!sourceImage){$('vectorStatus').textContent='Primero carga una imagen en la parte superior.';return;}
  const source=$('vectorSource').value==='original'?original:result;
  if(!source.width||!source.height){$('vectorStatus').textContent='No hay una imagen válida para vectorizar.';return;}
- $('vectorStatus').textContent='Vectorizando…';
- const maxSide=1000,scale=Math.min(1,maxSide/Math.max(source.width,source.height));
- const w=Math.max(1,Math.round(source.width*scale)),h=Math.max(1,Math.round(source.height*scale));
- const tmp=document.createElement('canvas');tmp.width=w;tmp.height=h;
- const tc=tmp.getContext('2d',{willReadFrequently:true});tc.drawImage(source,0,0,w,h);
- const px=tc.getImageData(0,0,w,h).data,threshold=Number($('vectorThreshold').value),invert=$('vectorInvert').checked;
- const mask=new Uint8Array(w*h);
- for(let i=0,p=0;i<px.length;i+=4,p++){
-  const lum=.2126*px[i]+.7152*px[i+1]+.0722*px[i+2];
-  mask[p]=(px[i+3]>16&&(invert?lum>=threshold:lum<threshold))?1:0;
- }
- // Elimina componentes aislados inferiores al tamaño indicado.
- const minArea=Number($('vectorSpeckles').value);
- if(minArea>1){
-  const seen=new Uint8Array(mask.length),stack=[];
-  for(let p=0;p<mask.length;p++){
-   if(!mask[p]||seen[p])continue;
-   stack.length=0;stack.push(p);seen[p]=1;const comp=[];
-   while(stack.length){const q=stack.pop();comp.push(q);const x=q%w,y=Math.floor(q/w);
-    const ns=[x?q-1:-1,x<w-1?q+1:-1,y?q-w:-1,y<h-1?q+w:-1];
-    for(const n of ns)if(n>=0&&mask[n]&&!seen[n]){seen[n]=1;stack.push(n);}
-   }
-   if(comp.length<minArea)for(const q of comp)mask[q]=0;
+ $('vectorizeBtn').disabled=true;$('downloadVectorSvg').disabled=true;vectorSvgText='';
+ $('vectorStatus').textContent='Preparando imagen…';
+ await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,30)));
+ try{
+  // Reducir el tamaño de trabajo para que la vectorización no bloquee el navegador.
+  const maxSide=650,scale=Math.min(1,maxSide/Math.max(source.width,source.height));
+  const w=Math.max(1,Math.round(source.width*scale)),h=Math.max(1,Math.round(source.height*scale));
+  const tmp=document.createElement('canvas');tmp.width=w;tmp.height=h;
+  const tc=tmp.getContext('2d',{willReadFrequently:true});
+  if(!tc)throw new Error('No se pudo crear el lienzo de procesamiento.');
+  tc.drawImage(source,0,0,w,h);
+  const px=tc.getImageData(0,0,w,h).data,threshold=Number($('vectorThreshold').value),invert=$('vectorInvert').checked;
+  const mask=new Uint8Array(w*h);
+  for(let i=0,p=0;i<px.length;i+=4,p++){
+   const lum=.2126*px[i]+.7152*px[i+1]+.0722*px[i+2];
+   mask[p]=(px[i+3]>16&&(invert?lum>=threshold:lum<threshold))?1:0;
   }
- }
- // Convierte cada fila de píxeles activos en rectángulos SVG cerrados y fusiona
- // tramos idénticos en filas consecutivas para reducir el número de nodos.
- const active=new Map(),rects=[];
- for(let y=0;y<h;y++){
-  const runs=[];let x=0;
-  while(x<w){while(x<w&&!mask[y*w+x])x++;if(x>=w)break;const x0=x;while(x<w&&mask[y*w+x])x++;runs.push([x0,x]);}
-  const current=new Set();
-  for(const run of runs){const key=run[0]+','+run[1];current.add(key);if(active.has(key))active.get(key).h++;else active.set(key,{x:run[0],y,w:run[1]-run[0],h:1});}
-  for(const [key,rect] of active){if(!current.has(key)){rects.push(rect);active.delete(key);}}
- }
- for(const rect of active.values())rects.push(rect);
- if(!rects.length){vectorSvgText='';$('downloadVectorSvg').disabled=true;$('vectorStatus').textContent='No se encontraron zonas con ese umbral. Prueba a cambiar el umbral o activa «Invertir zonas negras y blancas».';return;}
- const paths=rects.map(r=>`M${r.x} ${r.y}h${r.w}v${r.h}h-${r.w}Z`).join(' ');
- const mmW=Math.max(1,Number($('widthMm').value)||100),mmH=Math.max(1,Number($('heightMm').value)||100);
- vectorSvgText=`<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${mmW}mm" height="${mmH}mm" viewBox="0 0 ${w} ${h}">\n<path d="${paths}" fill="#000000" fill-rule="evenodd"/>\n</svg>`;
- $('downloadVectorSvg').disabled=false;
- $('vectorStatus').textContent=`Vectorización completada: ${rects.length} formas · ${w} × ${h} px. SVG listo para exportar (${Math.round(vectorSvgText.length/1024*10)/10} KB).`;
+  // Filtrado de componentes pequeños, con recorrido acotado al lienzo reducido.
+  const minArea=Number($('vectorSpeckles').value),seen=new Uint8Array(mask.length),stack=[];
+  if(minArea>1){
+   for(let p=0;p<mask.length;p++){
+    if(!mask[p]||seen[p])continue;
+    stack.length=0;stack.push(p);seen[p]=1;const comp=[];
+    while(stack.length){
+     const q=stack.pop();comp.push(q);const x=q%w,y=(q/w)|0;
+     const ns=[x?q-1:-1,x<w-1?q+1:-1,y?q-w:-1,y<h-1?q+w:-1];
+     for(const n of ns)if(n>=0&&mask[n]&&!seen[n]){seen[n]=1;stack.push(n);}
+    }
+    if(comp.length<minArea)for(const q of comp)mask[q]=0;
+   }
+  }
+  // Fusiona tramos iguales en filas consecutivas. Límite de complejidad para evitar congelaciones.
+  const active=new Map(),rects=[],MAX_RECTS=18000;
+  for(let y=0;y<h;y++){
+   const runs=[];let x=0;
+   while(x<w){
+    while(x<w&&!mask[y*w+x])x++;
+    if(x>=w)break;
+    const x0=x;while(x<w&&mask[y*w+x])x++;
+    runs.push([x0,x]);
+   }
+   const current=new Set();
+   for(const run of runs){
+    const key=run[0]+','+run[1];current.add(key);
+    if(active.has(key))active.get(key).h++;
+    else active.set(key,{x:run[0],y,w:run[1]-run[0],h:1});
+   }
+   for(const [key,rect] of active){
+    if(!current.has(key)){rects.push(rect);active.delete(key);}
+   }
+   if(rects.length+active.size>MAX_RECTS)throw new Error('La imagen genera demasiados detalles. Usa la imagen original, reduce el tamaño o simplifica el dibujo antes de vectorizar.');
+  }
+  for(const rect of active.values())rects.push(rect);
+  if(!rects.length)throw new Error('No se encontraron zonas oscuras. Cambia el umbral o activa «Invertir zonas negras y blancas».');
+  if(rects.length>MAX_RECTS)throw new Error('El dibujo es demasiado complejo. Simplifica la imagen o aumenta el tamaño mínimo de detalles.');
+  const paths=rects.map(r=>`M${r.x} ${r.y}h${r.w}v${r.h}h-${r.w}Z`).join('');
+  const mmW=Math.max(1,Number($('widthMm').value)||100),mmH=Math.max(1,Number($('heightMm').value)||100);
+  vectorSvgText=`<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${mmW}mm" height="${mmH}mm" viewBox="0 0 ${w} ${h}">\n<path d="${paths}" fill="#000000" fill-rule="evenodd"/>\n</svg>`;
+  $('downloadVectorSvg').disabled=false;
+  $('vectorStatus').textContent=`Vectorización completada: ${rects.length} formas · ${w} × ${h} px. SVG listo para exportar.`;
+ }catch(err){
+  console.error('Error de vectorización:',err);
+  $('vectorStatus').textContent=err.message||'No se pudo vectorizar esta imagen. Prueba con otra imagen.';
+ }finally{$('vectorizeBtn').disabled=false;}
 }
-$('vectorizeBtn').addEventListener('click',()=>{try{vectorizeImage();}catch(err){console.error(err);vectorSvgText='';$('downloadVectorSvg').disabled=true;$('vectorStatus').textContent='Error al vectorizar. Prueba con una imagen más pequeña o consulta la consola del navegador.';}});
-$('downloadVectorSvg').addEventListener('click',()=>{if(!vectorSvgText){$('vectorStatus').textContent='Primero pulsa «Crear trazados SVG».';return;}saveBlob(new Blob([vectorSvgText],{type:'image/svg+xml;charset=utf-8'}),sourceName+'_vector.svg');});
+$('vectorizeBtn').addEventListener('click',()=>{vectorizeImage();});
+$('downloadVectorSvg').addEventListener('click',()=>{
+ if(!vectorSvgText){$('vectorStatus').textContent='Primero pulsa «Crear trazados SVG».';return;}
+ saveBlob(new Blob([vectorSvgText],{type:'image/svg+xml;charset=utf-8'}),sourceName+'_vector.svg');
+});
 vectorOutput();setVectorEnabled(!!sourceImage);

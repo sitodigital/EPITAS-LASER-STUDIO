@@ -1,0 +1,8 @@
+PEPITAS LASER STUDIO · VERSIÓN 1.5.3
+Corrección de vectorización:
+- La imagen original es ahora la opción inicial para evitar la complejidad de las imágenes tramadas.
+- Se limita el tamaño de procesamiento a 650 px por lado para evitar bloqueos.
+- Se limita la complejidad del SVG y se informa cuando el dibujo contiene demasiados detalles.
+- Se muestran errores de procesamiento en pantalla.
+- Se fuerza la actualización de la caché PWA mediante una nueva versión del service worker.
+Archivos actualizados: index.html, app.js, sw.js.
